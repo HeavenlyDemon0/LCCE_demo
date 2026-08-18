@@ -2,6 +2,7 @@ export type CaseStatus = 'VERIFIED' | 'REVIEW REQUIRED' | 'CONFLICT' | 'INCOMPLE
 
 export type FindingSeverity = 'HIGH' | 'MEDIUM' | 'LOW';
 export type FindingStatus = 'OPEN' | 'ACTION REQUESTED' | 'VERIFIED' | 'DISMISSED' | 'ESCALATED';
+export type HypothesisConfidence = 'HIGH' | 'MEDIUM' | 'LOW';
 
 export interface Document {
   id: string;
@@ -59,6 +60,57 @@ export interface RelationshipEdge {
   documentPage?: number;
   evidenceSnippet?: string;
   confidence?: number;
+  isNew?: boolean; // highlight newly added relationships post-evidence
+}
+
+// ─── NEW: Hypothesis Model ────────────────────────────────────────────────────
+export interface Hypothesis {
+  id: string;
+  label: string;       // e.g. "Additional Undeclared Income"
+  confidence: HypothesisConfidence;
+  description: string;
+  supportingEvidence: string[];
+  conflictingEvidence: string[];
+  status: 'REQUIRES_VERIFICATION' | 'UNLIKELY' | 'PLAUSIBLE';
+  requiredToVerify?: string;
+}
+
+// ─── NEW: Next Evidence Recommendation ───────────────────────────────────────
+export interface NextEvidenceItem {
+  id: string;
+  evidenceType: string;        // e.g. "Transaction Descriptions / ITR"
+  reason: string;
+  couldConfirm: string;
+  uncertaintyReduction: 'HIGH' | 'MEDIUM' | 'LOW';
+  currentUncertainty: 'HIGH' | 'MEDIUM' | 'LOW';
+}
+
+// ─── NEW: Evidence Impact Data ─────────────────────────────────────────────
+export interface EvidenceImpactData {
+  beforeCoherence: number;
+  afterCoherence: number;
+  beforeFinancial: number;
+  afterFinancial: number;
+  beforeFindings: number;
+  afterFindings: number;
+  beforeRelationships: number;
+  afterRelationships: number;
+  affectedRelationships: {
+    source: string;
+    target: string;
+    changeType: 'DEGRADED' | 'CREATED' | 'UPDATED';
+  }[];
+  impactSummary: string;
+}
+
+// ─── NEW: Evidence Chain Step ─────────────────────────────────────────────
+export interface EvidenceChainStep {
+  documentId: string;
+  documentName: string;
+  value: string;
+  page: number;
+  isFlagged?: boolean;
+  isTerminal?: boolean; // the finding node
 }
 
 export interface Finding {
@@ -85,6 +137,11 @@ export interface Finding {
     snippet: string;
   }[];
   createdAt: string;
+  // NEW optional fields
+  hypotheses?: Hypothesis[];
+  nextEvidence?: NextEvidenceItem[];
+  evidenceImpact?: EvidenceImpactData;
+  evidenceChain?: EvidenceChainStep[];
 }
 
 export interface ExpectedDocument {
